@@ -1,0 +1,12 @@
+package exception;
+
+public class RepositoryException extends SocialNetworkException {
+
+    public RepositoryException(String message) {
+        super(message);
+    }
+
+    public RepositoryException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}

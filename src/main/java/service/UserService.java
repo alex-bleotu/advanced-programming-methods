@@ -2,7 +2,10 @@ package service;
 
 import domain.User;
 import exception.EntityNotFoundException;
+import repository.PagingRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,6 +50,34 @@ public class UserService {
 
     public List<User> getAll() {
         return userRepository.findAll();
+    }
+
+    /**
+     * Tells whether the users can be read page by page.
+     *
+     * @return true when the repository supports paging
+     */
+    public boolean isPagingSupported() {
+        return userRepository instanceof PagingRepository;
+    }
+
+    /**
+     * Reads one page of users.
+     *
+     * @param pageNumber the zero-based page number
+     * @param pageSize the number of users on a page
+     * @return the page, empty when it is after the last one
+     * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
+     * @throws UnsupportedOperationException if the repository does not support paging
+     */
+    public Page<User> getPage(int pageNumber, int pageSize) {
+        Pageable pageable = new Pageable(pageNumber, pageSize);
+
+        if (!(userRepository instanceof PagingRepository)) {
+            throw new UnsupportedOperationException("Paging needs repository.type=DATABASE");
+        }
+
+        return ((PagingRepository<Long, User>) userRepository).findAllOnPage(pageable);
     }
 
     public List<User> findUsers(Predicate<User> criterion) {

@@ -4,6 +4,8 @@ import domain.User;
 import exception.EntityNotFoundException;
 import exception.RepositoryException;
 import exception.ValidationException;
+import util.paging.Page;
+import util.paging.Pageable;
 import validator.Validator;
 
 import java.sql.Connection;
@@ -16,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class UtilizatorDbRepository implements Repository<Long, User> {
+public class UtilizatorDbRepository implements PagingRepository<Long, User> {
 
     private final Validator<User> validator;
 
@@ -170,6 +172,52 @@ public class UtilizatorDbRepository implements Repository<Long, User> {
             return statement.executeUpdate() == 0 ? entity : null;
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translate("update the user", exception);
+        }
+    }
+
+    /**
+     * Reads one page of users ordered by id, with the total count taken on the same connection.
+     *
+     * @param pageable the page number and the page size
+     * @return the page of users, empty when it is after the last one
+     * @throws IllegalArgumentException if pageable is null
+     * @throws RepositoryException if the database fails
+     */
+    @Override
+    public Page<User> findAllOnPage(Pageable pageable) {
+        if (pageable == null) {
+            throw new IllegalArgumentException("The pageable must not be null");
+        }
+
+        List<User> users = new ArrayList<>();
+
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            int total = countUsers(connection);
+
+            try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?")) {
+                statement.setInt(1, pageable.getPageSize());
+                statement.setLong(2, pageable.getOffset());
+
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        users.add(readUser(resultSet));
+                    }
+                }
+            }
+
+            return new Page<>(users, total);
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translate("read the users page", exception);
+        }
+    }
+
+    private int countUsers(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT count(*) FROM users");
+             ResultSet resultSet = statement.executeQuery()) {
+            resultSet.next();
+
+            return resultSet.getInt(1);
         }
     }
 

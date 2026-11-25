@@ -34,7 +34,7 @@ Exceptii (SqlExceptionTranslator):
 - ConsoleUI prinde SocialNetworkException si afiseaza doar mesajul, fara stack trace. Nu exista catch gol si nu exista catch (Exception)
 
 Validarea numelor:
-- UserValidator nu mai accepta doar litere: numele trebuie sa fie nenul si fara caractere de control (cerinta demonstratiei, un nume cu '); DROP TABLE users; -- se salveaza ca text). Regula de 50 de caractere ramane. Securitatea vine din PreparedStatement, nu din validare
+- UserValidator nu mai accepta doar litere: numele trebuie sa fie nenul si fara caractere de control (cerinta demonstratiei, un nume cu '); DROP TABLE users; -- se salveaza ca text). Regula de 50 de caractere este tot in UserValidator. Securitatea vine din PreparedStatement, nu din validare
 
 Demonstratie la predare:
 1. pornit PostgreSQL, rulat schema.sql, repository.type=DATABASE
@@ -46,3 +46,12 @@ Demonstratie la predare:
 7. adaugat utilizatorul cu prenumele X si numele '); DROP TABLE users; -- : apare in tabela users ca text, tabela nu este stearsa
 
 Git: nu este initializat in acest folder. Pentru versionare: git init, git add ., git commit
+
+Laborator 6 - paginare (doar pentru repository.type=DATABASE)
+- util.paging: Pageable(pageNumber, pageSize) si Page<E>(elementsOnPage, totalNumberOfElements). Pageable arunca IllegalArgumentException pentru pageNumber < 0 sau pageSize <= 0, deci UserService.getPage si FriendshipService.getFriendsPage o propaga
+- PagingRepository<ID, E> extends Repository<ID, E> cu Page<E> findAllOnPage(Pageable); UtilizatorDbRepository o implementeaza cu ORDER BY id LIMIT ? OFFSET ? si count(*) pe aceeasi conexiune
+- PrietenieDbRepository.findFriendsOnPage(Long userId, Pageable): un singur SELECT cu JOIN users si id1 = ? OR id2 = ?, paginat in SQL, plus count(*) pe aceeasi conexiune
+- o pagina dupa ultima intoarce pagina goala (cu totalul corect); ConsoleUI se muta singur pe ultima pagina
+- marimea paginii: paging.page.size din config.properties (implicit 5)
+- meniu 7 (utilizatori), 8 (prietenii) si 11 (prietenii unui utilizator): n = urmatoarea, p = precedenta, q = inapoi, afiseaza "Page x of y". Pentru MEMORY si FILE meniul 7, 8 si 11 afiseaza lista completa, fara pagini
+- demonstratie: navigare, adaugare/stergere utilizator (meniu 1/3) si reintrare in meniu 7 pentru numarul actualizat de pagini, meniu 11 pentru un utilizator fara prieteni

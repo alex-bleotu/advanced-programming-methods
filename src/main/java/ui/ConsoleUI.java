@@ -7,6 +7,8 @@ import exception.SocialNetworkException;
 import service.CommunityService;
 import service.FriendshipService;
 import service.UserService;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -15,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -29,14 +32,22 @@ public class ConsoleUI {
 
     private final CommunityService communityService;
 
+    private final int pageSize;
+
     private final Scanner scanner = new Scanner(System.in);
 
     private final Map<String, Runnable> commands = new HashMap<>();
 
-    public ConsoleUI(UserService userService, FriendshipService friendshipService, CommunityService communityService) {
+    public ConsoleUI(
+        UserService userService,
+        FriendshipService friendshipService,
+        CommunityService communityService,
+        int pageSize
+    ) {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.communityService = communityService;
+        this.pageSize = pageSize;
         this.commands.put("1", this::addUser);
         this.commands.put("2", this::updateUser);
         this.commands.put("3", this::removeUser);
@@ -47,7 +58,8 @@ public class ConsoleUI {
         this.commands.put("8", this::showFriendships);
         this.commands.put("9", this::showCommunityCount);
         this.commands.put("10", this::showMostSociableCommunity);
-        this.commands.put("11", this::searchUsers);
+        this.commands.put("11", this::showFriendsOfUser);
+//        this.commands.put("12", this::searchUsers);
     }
 
     public void run() {
@@ -64,7 +76,8 @@ public class ConsoleUI {
             System.out.println("8. Show all friendships");
             System.out.println("9. Show number of communities");
             System.out.println("10. Show most sociable community");
-            System.out.println("11. Search users");
+            System.out.println("11. Show friends of a user");
+//            System.out.println("12. Search users");
             System.out.println("0. Exit");
 
             String command = readLine("Choose an option: ");
@@ -155,6 +168,13 @@ public class ConsoleUI {
 
     private void showUsers() {
         System.out.println("=== Users ===");
+
+        if (userService.isPagingSupported()) {
+            browsePages("users", pageNumber -> userService.getPage(pageNumber, pageSize));
+
+            return;
+        }
+
         List<User> users = userService.getAll();
 
         if (users.isEmpty()) {
@@ -164,8 +184,72 @@ public class ConsoleUI {
         printNumbered(users);
     }
 
+    private void showFriendsOfUser() {
+        System.out.println("=== Friends of a user ===");
+        Long id = readId("User ID: ");
+
+        if (friendshipService.isPagingSupported()) {
+            browsePages("friends", pageNumber -> friendshipService.getFriendsPage(id, pageNumber, pageSize));
+
+            return;
+        }
+
+        List<User> friends = friendshipService.getFriendsOf(id);
+
+        if (friends.isEmpty()) {
+            System.out.println("No friends.");
+        }
+
+        printNumbered(friends);
+    }
+
+    private <E> void browsePages(String label, IntFunction<Page<E>> loader) {
+        int pageNumber = 0;
+
+        while (true) {
+            Page<E> page = loader.apply(pageNumber);
+            int totalPages = new Pageable(0, pageSize).getTotalPages(page.getTotalNumberOfElements());
+
+            if (page.getElementsOnPage().isEmpty() && pageNumber > 0 && totalPages > 0) {
+                pageNumber = totalPages - 1;
+
+                continue;
+            }
+
+            clearScreen();
+            System.out.println("=== " + label + " ===");
+
+            if (page.getElementsOnPage().isEmpty()) {
+                System.out.println("No " + label + ".");
+            }
+
+            printNumbered(page.getElementsOnPage());
+            System.out.println("\nPage " + (pageNumber + 1) + " of " + Math.max(totalPages, 1)
+                + " (" + page.getTotalNumberOfElements() + " total)");
+
+            String command = readLine("[n] next, [p] previous, [q] back: ");
+
+            if (command == null || command.equalsIgnoreCase("q")) {
+                return;
+            }
+
+            if (command.equalsIgnoreCase("n") && pageNumber + 1 < totalPages) {
+                pageNumber++;
+            } else if (command.equalsIgnoreCase("p") && pageNumber > 0) {
+                pageNumber--;
+            }
+        }
+    }
+
     private void showFriendships() {
         System.out.println("=== Friendships ===");
+
+        if (friendshipService.isPagingSupported()) {
+            browsePages("friendships", pageNumber -> friendshipService.getPage(pageNumber, pageSize));
+
+            return;
+        }
+
         List<Friendship> friendships = friendshipService.getAll();
 
         if (friendships.isEmpty()) {

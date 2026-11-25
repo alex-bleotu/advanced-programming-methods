@@ -4,7 +4,11 @@ import domain.Friendship;
 import domain.Tuple;
 import domain.User;
 import exception.EntityNotFoundException;
+import repository.PagingRepository;
+import repository.PrietenieDbRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -82,5 +86,56 @@ public class FriendshipService {
             .map(friendship -> friendship.getOtherUserId(userId))
             .map(userRepository::getOrThrow)
             .collect(Collectors.toList());
+    }
+
+    /**
+     * Tells whether the friends can be read page by page.
+     *
+     * @return true when the repository supports paging
+     */
+    public boolean isPagingSupported() {
+        return friendshipRepository instanceof PrietenieDbRepository;
+    }
+
+    /**
+     * Reads one page of friendships.
+     *
+     * @param pageNumber the zero-based page number
+     * @param pageSize the number of friendships on a page
+     * @return the page, empty when it is after the last one
+     * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
+     * @throws UnsupportedOperationException if the repository does not support paging
+     */
+    public Page<Friendship> getPage(int pageNumber, int pageSize) {
+        Pageable pageable = new Pageable(pageNumber, pageSize);
+
+        if (!(friendshipRepository instanceof PagingRepository)) {
+            throw new UnsupportedOperationException("Paging needs repository.type=DATABASE");
+        }
+
+        return ((PagingRepository<Tuple<Long, Long>, Friendship>) friendshipRepository).findAllOnPage(pageable);
+    }
+
+    /**
+     * Reads one page of the friends of a user.
+     *
+     * @param userId the id of the user
+     * @param pageNumber the zero-based page number
+     * @param pageSize the number of friends on a page
+     * @return the page, empty when it is after the last one or the user has no friends
+     * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
+     * @throws EntityNotFoundException if the user does not exist
+     * @throws UnsupportedOperationException if the repository does not support paging
+     */
+    public Page<User> getFriendsPage(Long userId, int pageNumber, int pageSize) {
+        Pageable pageable = new Pageable(pageNumber, pageSize);
+
+        if (!(friendshipRepository instanceof PrietenieDbRepository)) {
+            throw new UnsupportedOperationException("Paging needs repository.type=DATABASE");
+        }
+
+        userRepository.getOrThrow(userId);
+
+        return ((PrietenieDbRepository) friendshipRepository).findFriendsOnPage(userId, pageable);
     }
 }

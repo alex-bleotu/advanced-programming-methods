@@ -39,6 +39,10 @@ public class RepositoryFactory {
 
     private static final String DATABASE_PASSWORD_KEY = "db.password";
 
+    private static final String PAGE_SIZE_KEY = "paging.page.size";
+
+    private static final int DEFAULT_PAGE_SIZE = 5;
+
     private final Properties properties;
 
     private final Map<RepositoryType, List<String>> requiredKeys = new EnumMap<>(RepositoryType.class);
@@ -64,6 +68,35 @@ public class RepositoryFactory {
 
     public Repository<Tuple<Long, Long>, Friendship> createPrietenieRepository(Validator<Friendship> validator) {
         return friendshipCreators.get(type).apply(validator);
+    }
+
+    /**
+     * Reads the page size used for paging.
+     *
+     * @return the page size from paging.page.size, or the default when the key is missing
+     * @throws RepositoryException if the value is not a positive integer
+     */
+    public int getPageSize() {
+        String text = properties.getProperty(PAGE_SIZE_KEY);
+
+        if (text == null || text.trim().isEmpty()) {
+            return DEFAULT_PAGE_SIZE;
+        }
+
+        try {
+            int pageSize = Integer.parseInt(text.trim());
+
+            if (pageSize <= 0) {
+                throw new RepositoryException("Invalid " + PAGE_SIZE_KEY + " '" + text + "', expected a positive integer");
+            }
+
+            return pageSize;
+        } catch (NumberFormatException exception) {
+            throw new RepositoryException(
+                "Invalid " + PAGE_SIZE_KEY + " '" + text + "', expected a positive integer",
+                exception
+            );
+        }
     }
 
     private void registerCreators() {

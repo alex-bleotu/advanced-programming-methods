@@ -6,8 +6,8 @@ import domain.User;
 import exception.EntityNotFoundException;
 import exception.RepositoryException;
 import exception.ValidationException;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.paging.Page;
+import utils.paging.Pageable;
 import validator.Validator;
 
 import java.sql.Connection;

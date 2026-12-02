@@ -4,19 +4,23 @@ import domain.User;
 import exception.EntityNotFoundException;
 import repository.PagingRepository;
 import repository.Repository;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.observer.AbstractObservable;
+import utils.observer.EntityChangeEvent;
+import utils.observer.EventType;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.BinaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public class UserService {
+public class UserService extends AbstractObservable<EntityChangeEvent> {
 
     private final Repository<Long, User> userRepository;
 
@@ -28,7 +32,10 @@ public class UserService {
     }
 
     public User addUser(String firstName, String lastName) {
-        return userRepository.save(new User(null, firstName, lastName));
+        User saved = userRepository.save(new User(null, firstName, lastName));
+        notifyObservers(new EntityChangeEvent(EventType.ADD, saved));
+
+        return saved;
     }
 
     public User updateUser(Long id, String firstName, String lastName) {
@@ -38,14 +45,30 @@ public class UserService {
             throw new EntityNotFoundException("No entity with id " + id);
         }
 
+        notifyObservers(new EntityChangeEvent(EventType.UPDATE, user));
+
         return user;
+    }
+
+    /**
+     * Finds a user by id.
+     *
+     * @param id the user id
+     * @return the user, or empty if it does not exist
+     * @throws IllegalArgumentException if the id is null
+     */
+    public Optional<User> findUser(Long id) {
+        return userRepository.findOne(id);
     }
 
     public User removeUser(Long id) {
         userRepository.getOrThrow(id);
         friendshipService.removeAllOf(id);
 
-        return userRepository.delete(id);
+        User removed = userRepository.delete(id);
+        notifyObservers(new EntityChangeEvent(EventType.DELETE, removed));
+
+        return removed;
     }
 
     public List<User> getAll() {

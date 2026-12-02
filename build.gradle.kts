@@ -1,6 +1,7 @@
 plugins {
     java
     application
+    id("org.openjfx.javafxplugin") version "0.1.0"
 }
 
 repositories {
@@ -11,14 +12,20 @@ dependencies {
     implementation("org.postgresql:postgresql:42.7.7")
 }
 
+javafx {
+    version = "21.0.5"
+    modules = listOf("javafx.controls", "javafx.fxml")
+}
+
+java {
+    modularity.inferModulePath.set(true)
+}
+
 application {
-    mainClass.set("Main")
+    mainModule.set("socialnetwork")
+    mainClass.set("gui.StartApplication")
 }
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
-}
-
-tasks.named<JavaExec>("run") {
-    standardInput = System.`in`
 }

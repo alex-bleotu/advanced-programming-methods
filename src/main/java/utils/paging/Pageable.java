@@ -1,4 +1,4 @@
-package util.paging;
+package utils.paging;
 
 public class Pageable {
 

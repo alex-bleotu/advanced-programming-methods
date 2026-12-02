@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox spacing="16" prefWidth="1000" prefHeight="560" xmlns:fx="http://javafx.com/fxml" fx:controller="gui.controller.MainController">
+    <padding>
+        <Insets top="16" right="16" bottom="16" left="16"/>
+    </padding>
+    <VBox spacing="8" HBox.hgrow="ALWAYS">
+        <Label text="Users"/>
+        <TableView fx:id="userTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="userIdColumn" text="Id" prefWidth="60"/>
+                <TableColumn fx:id="userFirstNameColumn" text="First name" prefWidth="140"/>
+                <TableColumn fx:id="userLastNameColumn" text="Last name" prefWidth="140"/>
+            </columns>
+        </TableView>
+        <HBox spacing="8" alignment="CENTER">
+            <Button fx:id="userPreviousButton" text="&lt;" onAction="#handlePreviousUserPage"/>
+            <Label fx:id="userPageLabel" text="Pagina 1 din 1"/>
+            <Button fx:id="userNextButton" text="&gt;" onAction="#handleNextUserPage"/>
+        </HBox>
+          <HBox spacing="8">
+            <Button text="Add" onAction="#handleAddUser"/>
+            <Button text="Edit" onAction="#handleEditUser"/>
+            <Button text="Delete" onAction="#handleDeleteUser"/>
+        </HBox>
+    </VBox>
+    <VBox spacing="8" HBox.hgrow="ALWAYS">
+        <Label fx:id="currentUserLabel" text="Current user: none"/>
+        <Label text="Friends"/>
+        <TableView fx:id="friendTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="friendIdColumn" text="Id" prefWidth="60"/>
+                <TableColumn fx:id="friendFirstNameColumn" text="First name" prefWidth="140"/>
+                <TableColumn fx:id="friendLastNameColumn" text="Last name" prefWidth="140"/>
+            </columns>
+        </TableView>
+        <HBox spacing="8" alignment="CENTER">
+            <Button fx:id="friendPreviousButton" text="&lt;" onAction="#handlePreviousFriendPage"/>
+            <Label fx:id="friendPageLabel" text="Pagina 1 din 1"/>
+            <Button fx:id="friendNextButton" text="&gt;" onAction="#handleNextFriendPage"/>
+        </HBox>
+        <HBox spacing="8">
+            <ComboBox fx:id="inviteComboBox" promptText="Invite user" prefWidth="200"/>
+            <Button text="Send request" onAction="#handleSendRequest"/>
+        </HBox>
+    </VBox>
+    <VBox spacing="8" HBox.hgrow="ALWAYS">
+        <Label text="Received requests"/>
+        <TableView fx:id="requestTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="requestSenderColumn" text="From" prefWidth="140"/>
+                <TableColumn fx:id="requestStatusColumn" text="Status" prefWidth="100"/>
+                <TableColumn fx:id="requestDateColumn" text="Date" prefWidth="150"/>
+            </columns>
+        </TableView>
+        <HBox spacing="8">
+            <Button text="Approve" onAction="#handleApproveRequest"/>
+            <Button text="Reject" onAction="#handleRejectRequest"/>
+        </HBox>
+    </VBox>
+</HBox>

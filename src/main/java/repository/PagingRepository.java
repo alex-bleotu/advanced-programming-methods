@@ -2,8 +2,8 @@ package repository;
 
 import domain.Entity;
 import exception.RepositoryException;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
 public interface PagingRepository<ID, E extends Entity<ID>> extends Repository<ID, E> {
 

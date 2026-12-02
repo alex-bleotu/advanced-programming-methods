@@ -7,8 +7,8 @@ import exception.EntityNotFoundException;
 import repository.PagingRepository;
 import repository.PrietenieDbRepository;
 import repository.Repository;
-import util.paging.Page;
-import util.paging.Pageable;
+import utils.paging.Page;
+import utils.paging.Pageable;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -41,6 +41,22 @@ public class FriendshipService {
         friendshipRepository.save(friendship);
 
         return friendship;
+    }
+
+    /**
+     * Tells whether two users are friends.
+     *
+     * @param firstUserId the id of one user
+     * @param secondUserId the id of the other user
+     * @return true when a friendship exists between them, in any order
+     * @throws IllegalArgumentException if an id is null
+     */
+    public boolean areFriends(Long firstUserId, Long secondUserId) {
+        if (firstUserId == null || secondUserId == null) {
+            throw new IllegalArgumentException("The ids must not be null");
+        }
+
+        return friendshipRepository.findOne(Friendship.createId(firstUserId, secondUserId)).isPresent();
     }
 
     public Friendship updateFriendship(Long firstUserId, Long secondUserId, LocalDateTime date) {
